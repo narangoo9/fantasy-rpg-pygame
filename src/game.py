@@ -8,6 +8,14 @@ import math
 from enum import Enum
 
 
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS_DIR = os.path.join(PROJECT_ROOT, "assets")
+IMAGE_DIR = os.path.join(ASSETS_DIR, "images")
+MUSIC_DIR = os.path.join(ASSETS_DIR, "music")
+SOUND_DIR = os.path.join(ASSETS_DIR, "sounds")
+MAPS_DIR = os.path.join(PROJECT_ROOT, "maps")
+
+
 class State(Enum):
     IDLE = 0
     ATTACKING = 1
@@ -37,8 +45,7 @@ class Projectile:
 
         # Load appropriate projectile image based on type
         try:
-            base_dir = os.path.join(os.path.dirname(
-                os.path.abspath(__file__)), 'image')
+            base_dir = IMAGE_DIR
 
             if projectile_type == 'fire':
                 img_path = os.path.join(base_dir, 'fire_effect.png')
@@ -233,8 +240,7 @@ class NPC:
 
     def load_image(self):
         try:
-            img_path = os.path.join(os.path.dirname(
-                os.path.abspath(__file__)), 'image', f'{self.npc_name}.png')
+            img_path = os.path.join(IMAGE_DIR, f'{self.npc_name}.png')
             if os.path.exists(img_path):
                 self.image = pygame.image.load(img_path).convert_alpha()
                 self.image = pygame.transform.scale(
@@ -401,8 +407,7 @@ class Player:
         print(f"  Crit Chance: {int(self.crit_chance * 100)}%")
 
     def load_animations(self):
-        base = os.path.join(os.path.dirname(
-            os.path.abspath(__file__)), 'image')
+        base = IMAGE_DIR
         sizes = (max(1, self.render_w), max(1, self.render_h))
 
         def load_folder(name):
@@ -639,8 +644,7 @@ class Slime:
         self.load_animations()
 
     def load_animations(self):
-        base = os.path.join(os.path.dirname(
-            os.path.abspath(__file__)), 'image')
+        base = IMAGE_DIR
         self.idle_frames = []
         self.attack_frames = []
 
@@ -856,8 +860,7 @@ class Tower:
 
     def load_image(self):
         try:
-            img_path = os.path.join(os.path.dirname(os.path.abspath(
-                __file__)), 'image', f'tower_{self.tower_type}.png')
+            img_path = os.path.join(IMAGE_DIR, f'tower_{self.tower_type}.png')
             if os.path.exists(img_path):
                 self.image = pygame.image.load(img_path).convert_alpha()
                 self.image = pygame.transform.scale(
@@ -1304,8 +1307,7 @@ class GameMap:
     def build_towers(self):
         """Build towers by scanning for tower images in the image folder and placing them on the map"""
         towers = []
-        image_dir = os.path.join(os.path.dirname(
-            os.path.abspath(__file__)), 'image')
+        image_dir = IMAGE_DIR
 
         # Check what tower images are available
         available_towers = []
@@ -1542,8 +1544,7 @@ class Game:
         """Load all sound effects"""
         sound_names = ['projectile', 'attacking',
                        'dying', 'taking_damage', 'level_up']
-        sound_dir = os.path.join(os.path.dirname(
-            os.path.abspath(__file__)), 'sound')
+        sound_dir = SOUND_DIR
 
         # Create sound directory if it doesn't exist
         if not os.path.exists(sound_dir):
@@ -1588,8 +1589,7 @@ class Game:
     def load_music(self, tmx_file):
         try:
             map_name = os.path.basename(tmx_file).replace('.tmx', '')
-            music_path = os.path.join(os.path.dirname(
-                os.path.abspath(__file__)), 'music', f'{map_name}.mp3')
+            music_path = os.path.join(MUSIC_DIR, f'{map_name}.mp3')
 
             if os.path.exists(music_path) and music_path != self.current_music:
                 pygame.mixer.music.load(music_path)
@@ -1599,8 +1599,7 @@ class Game:
                 print(f"Playing music: {music_path}")
             elif not os.path.exists(music_path):
                 print(f"Music file not found: {music_path}")
-                generic_music = os.path.join(os.path.dirname(
-                    os.path.abspath(__file__)), 'music', 'background.mp3')
+                generic_music = os.path.join(MUSIC_DIR, 'background.mp3')
                 if os.path.exists(generic_music) and generic_music != self.current_music:
                     pygame.mixer.music.load(generic_music)
                     pygame.mixer.music.set_volume(0.5)
@@ -1784,8 +1783,7 @@ class Game:
                                     dest_path = dest if os.path.isabs(
                                         dest) else os.path.join(base_dir, dest)
                                     if not os.path.exists(dest_path):
-                                        alt = os.path.join(os.path.dirname(
-                                            os.path.abspath(__file__)), 'map', dest)
+                                        alt = os.path.join(MAPS_DIR, dest)
                                         if os.path.exists(alt):
                                             dest_path = alt
                                     if os.path.exists(dest_path):
@@ -2069,22 +2067,22 @@ def find_tmx_file():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     cwd = os.getcwd()
 
-    search_dirs = [script_dir]
-    if cwd != script_dir:
+    search_dirs = [MAPS_DIR, PROJECT_ROOT, script_dir]
+    if cwd not in search_dirs:
         search_dirs.append(cwd)
 
     possible_paths = []
 
     for d in search_dirs:
-        map_dir = os.path.join(d, "map")
+        map_dir = d if os.path.basename(d) == "maps" else os.path.join(d, "maps")
         if os.path.exists(map_dir) and os.path.isdir(map_dir):
-            print(f"Contents of 'map' folder ({map_dir}):")
+            print(f"Contents of 'maps' folder ({map_dir}):")
             for file in os.listdir(map_dir):
                 if file.endswith('.tmx'):
                     print(f"  - {file}")
                     possible_paths.append(os.path.join(map_dir, file))
         else:
-            print(f"'map' folder not found at: {map_dir}")
+            print(f"'maps' folder not found at: {map_dir}")
 
     for d in search_dirs:
         print(f"\nTMX files in directory: {d}")
@@ -2114,16 +2112,15 @@ def find_tmx_file():
 
     print("\nERROR: No TMX file found!")
     print("Please ensure you have a .tmx file in either:")
-    print("  - The 'map' folder next to the script or in the current directory")
+    print("  - The 'maps' folder at the project root")
     print("  - The current directory")
     return None
 
 
 if __name__ == "__main__":
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    main_map_path = os.path.join(script_dir, "map", "main_map.tmx")
+    main_map_path = os.path.join(MAPS_DIR, "main_map.tmx")
     if not os.path.exists(main_map_path):
-        print("main_map.tmx not found in the map folder!")
+        print("main_map.tmx not found in the maps folder!")
         sys.exit(1)
 
     start_fullscreen = False
